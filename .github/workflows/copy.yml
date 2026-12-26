@@ -19,7 +19,7 @@ jobs:
         with: { path: out, key: "packs-${{ github.run_id }}", restore-keys: packs- }
       # The marketplace does not answer: what is up stays up.
       - id: copy
-        run: node copy.js https://market.feowlo.workers.dev site out && echo "made=1" >> "$GITHUB_OUTPUT" || true
+        run: node copy.js https://market.feowlo.workers.dev site out https://feowlo.github.io/trophy-packs && echo "made=1" >> "$GITHUB_OUTPUT" || true
       - if: steps.copy.outputs.made
         uses: actions/upload-pages-artifact@v5
         with: { path: out, include-hidden-files: true }
