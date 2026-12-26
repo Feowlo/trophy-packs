@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#131316">
+<title>Trophy packs</title>
+<link rel="preload" href="montserrat.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <div class="wide">
+    <h1><svg class="medal" viewBox="0 0 24 24" aria-hidden="true"><use href="#medal"/></svg>Trophy packs</h1>
+    <nav aria-label="Pages">
+      <button type="button" data-page="browse" aria-current="true">Browse</button>
+      <button type="button" data-page="make">Publish</button>
+      <button type="button" data-page="edit">Edit</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wide">
+<noscript><p class="card">This page needs JavaScript. The <a href="legal.html">notice and the page for rights holders</a> can be read without it.</p></noscript>
+
+<p class="card" id="copy" hidden>The marketplace is closed at the moment. You see a copy of the packs; publishing and reports work again later.</p>
+
+<section id="browse">
+  <form id="search" role="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#glass"/></svg>
+    <input type="search" name="words" maxlength="60" aria-label="A name, a pack's code or a game's ID" placeholder="Name, code or game ID" enterkeyhint="search">
+  </form>
+  <div class="bar">
+    <div class="tabs" role="group" aria-label="Order">
+      <button type="button" data-list="popular" aria-pressed="true">Popular</button>
+      <button type="button" data-list="new" aria-pressed="false">New</button>
+    </div>
+    <p class="quiet" id="browse-said" role="status"></p>
+  </div>
+  <div id="packs"></div>
+  <div id="empty" hidden>
+    <svg class="medal" viewBox="0 0 24 24" aria-hidden="true"><use href="#medal"/></svg>
+    <h2 id="empty-title"></h2>
+    <p class="quiet" id="empty-text"></p>
+    <button type="button" class="main" data-page="make">Publish a pack</button>
+  </div>
+  <button type="button" id="more" hidden>Show more</button>
+</section>
+
+<section id="make" hidden>
+  <h2 id="make-title">Publish a pack</h2>
+  <p class="quiet">No account, no name. A pack only holds trophies and the rules that read them from a save.</p>
+
+  <div class="card step">
+    <h3><span>1</span>Your pack</h3>
+    <label class="drop" id="drop">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#file-in"/></svg>
+      <b>Choose a file</b><small>or drop it here (.json)</small>
+      <input type="file" id="file" accept=".json,application/json">
+    </label>
+    <details id="form">
+      <summary>Fill in the form instead</summary>
+      <label>Name <input type="text" id="name" maxlength="60" autocomplete="off"></label>
+      <label>What it is, in a few words <textarea class="words" id="about" maxlength="600"></textarea></label>
+      <label>Licence <select id="licence"><option>CC0-1.0</option><option>GPL-3.0-or-later</option></select></label>
+      <p class="quiet">CC0: anybody may do anything with it. If you took rules from a GPL project, choose GPL.</p>
+      <label>Projects it builds on, if any (not your own name) <input type="text" id="credits" maxlength="300" autocomplete="off"></label>
+      <div id="games"></div>
+      <button type="button" id="add-game">Add a game</button>
+    </details>
+  </div>
+
+  <div class="card step">
+    <h3><span>2</span>Check it</h3>
+    <div class="row"><button type="button" id="check">Check</button><button type="button" id="keep">Save as a file</button></div>
+    <p class="said" id="check-said" role="status"></p>
+  </div>
+
+  <div class="card step">
+    <h3><span>3</span>Publish</h3>
+    <p class="quiet">What you write in a pack can give you away: leave out names, nicknames and places.</p>
+    <label class="tick"><input type="checkbox" id="agree"> <span id="statement"></span></label>
+    <button type="button" class="main" id="publish" disabled>Publish</button>
+    <p class="said" id="publish-said" role="status"></p>
+    <div id="published" hidden>
+      <h3 id="published-name"></h3>
+      <p>This is its edit code. Only with it can the pack be changed or deleted. <b>It is shown once, and nobody can give it to you again.</b></p>
+      <p class="code" id="edit-code"></p>
+      <div class="row"><button type="button" class="main" id="save-code">Save as a file</button><button type="button" id="copy-code">Copy</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="edit" hidden>
+  <h2>Edit a pack</h2>
+  <p class="quiet">Change or delete a pack that you published. You need the edit code you got then.</p>
+  <div class="card">
+    <label>The pack's code <input type="text" id="edit-pack" maxlength="5" autocomplete="off" placeholder="K7Q2"></label>
+    <label>Its edit code <input type="text" id="edit-secret" maxlength="40" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX"></label>
+    <div class="row"><button type="button" class="main" id="load">Open it</button><button type="button" class="risky" id="delete">Delete it</button></div>
+    <p class="said" id="edit-said" role="status"></p>
+  </div>
+</section>
+
+<section id="rights" hidden>
+  <h2>For rights holders</h2>
+  <p class="quiet">Does a pack have something of yours that its publisher may not share? Say so here, without an account. The pack is hidden until we have looked at it. <a href="legal.html">What a pack is, and what happens then</a></p>
+  <div class="card">
+    <label>The pack's code <input type="text" id="claim-pack" maxlength="5" autocomplete="off" placeholder="K7Q2"></label>
+    <label>Reason <select id="claim-reason"><option value="copyright">Copyright</option><option value="trademark">Trademark</option><option value="personal">It is about me</option><option value="other">Another right</option></select></label>
+    <label>What is yours, and where the pack has it <textarea class="words" id="claim-text" maxlength="3000"></textarea></label>
+    <label>How we can answer you (you may leave this empty) <input type="text" id="claim-answer" maxlength="200" autocomplete="off"></label>
+    <label class="tick"><input type="checkbox" id="claim-right"> <span>What I wrote is true as far as I know, and I hold this right or may speak for whoever does.</span></label>
+    <button type="button" class="main" id="claim">Send</button>
+    <p class="said" id="claim-said" role="status"></p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wide">
+    <p>Made by players, not by us. Not checked.</p>
+    <button type="button" id="read-notice">Notice</button>
+    <button type="button" data-page="rights">Rights holders</button>
+  </div>
+</footer>
+
+<dialog id="welcome" aria-labelledby="welcome-title">
+  <svg class="medal" viewBox="0 0 24 24" aria-hidden="true"><use href="#medal"/></svg>
+  <h2 id="welcome-title">Before you go on</h2>
+  <p id="notice">Packs here are made and published by players, not by us. We do not check them before they appear, do not endorse them and are not responsible for them. You use and publish them at your own risk. Whoever publishes a pack is responsible for it and confirms that they may share it. This project is not connected with or approved by any console maker or game publisher. Packs that are reported can be hidden or removed.</p>
+  <button type="button" class="main" id="understood">I understand and agree</button>
+  <a href="legal.html">Details, and for rights holders</a>
+</dialog>
+
+<dialog id="pack" aria-labelledby="pack-name">
+  <button type="button" class="close" id="pack-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cross"/></svg></button>
+  <div id="pack-inside"></div>
+</dialog>
+
+<dialog id="sure" aria-labelledby="sure-title">
+  <h2 id="sure-title"></h2>
+  <p>It cannot be brought back. Whoever has it keeps it.</p>
+  <div class="row"><button type="button" id="sure-no">Keep it</button><button type="button" class="risky" id="sure-yes">Delete for good</button></div>
+</dialog>
+
+<template id="icon"><svg class="medal" viewBox="0 0 24 24" aria-hidden="true"><use href="#medal"/></svg></template>
+<svg hidden>
+  <symbol id="medal" viewBox="0 0 24 24"><path d="M7.5 2.5 10 9m6.5-6.5L14 9M12 2.5v5"/><circle cx="12" cy="15" r="6.5"/><path class="full" d="m12 11.3 1.1 2.4 2.6.3-1.9 1.8.5 2.6-2.3-1.3-2.3 1.3.5-2.6L8.3 14l2.6-.3z"/></symbol>
+  <symbol id="glass" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="file-in" viewBox="0 0 24 24"><path d="M12 3v11m-4-4 4 4 4-4M4 16v3.5h16V16"/></symbol>
+</svg>
+</body>
+</html>

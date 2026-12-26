@@ -1,0 +1,31 @@
+name: copy
+on:
+  schedule: [{ cron: "41 */3 * * *" }]
+  workflow_dispatch:
+  push: { branches: [main] }
+permissions: { contents: read, pages: write, id-token: write, actions: write }
+concurrency: { group: copy }
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: { name: github-pages, url: "${{ steps.pages.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      # What the last run had: packs that have not changed are not asked for again.
+      - uses: actions/cache@v6
+        with: { path: out, key: "packs-${{ github.run_id }}", restore-keys: packs- }
+      # The marketplace does not answer: what is up stays up.
+      - id: copy
+        run: node copy.js https://market.feowlo.workers.dev site out && echo "made=1" >> "$GITHUB_OUTPUT" || true
+      - if: steps.copy.outputs.made
+        uses: actions/upload-pages-artifact@v5
+        with: { path: out, include-hidden-files: true }
+      - id: pages
+        if: steps.copy.outputs.made
+        uses: actions/deploy-pages@v5
+      # GitHub stops the schedule of a repository in which nothing happens for 60 days, unless it is switched on again.
+      - run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/copy.yml/enable"
+        env: { GH_TOKEN: "${{ github.token }}" }
