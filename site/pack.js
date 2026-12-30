@@ -146,11 +146,11 @@ export function readPack(text) {
     for (const [title, game] of Object.entries(pack.games)) {
       need(!(game.gamedata && game.blackboard), title, `"gamedata" or "blackboard", not both`);
       const ids = new Set(game.achievements.map((one) => one.id));
-      need(ids.size === game.achievements.length, title, "two trophies with one ID");
+      need(ids.size === game.achievements.length, title, "two achievements with one ID");
       trophies += ids.size;
       asked += game.achievements.reduce((sum, one) => sum + lookups(one.rule), 0);
     }
-    need(trophies >= FEWEST && trophies <= OF_PACK, "pack", `not ${FEWEST} to ${OF_PACK} trophies`);
+    need(trophies >= FEWEST && trophies <= OF_PACK, "pack", `not ${FEWEST} to ${OF_PACK} achievements`);
     need(asked <= LOOKUPS, "pack", "its rules look at too many values");
     return { pack, trophies };
   } catch (error) {

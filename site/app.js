@@ -22,27 +22,48 @@ async function askAt(place, path, body) {
   throw Object.assign(new Error(said?.text || (body === undefined ? "The packs could not be reached. Try again later." : "This is closed at the moment. Try again later.")), { down, status: answer?.status });
 }
 // Reading goes on at the mirror when the server is down; it has the same files, and one with all packs in place of the search.
-let mirrored = 0;
+let mirrored = 0, extra = null;
+// What only the copy has: the server lost it, for nothing there says that it was deleted. (Asked once, beside the rest.)
+const extras = () => (extra ??= (async () => {
+  try {
+    if (!MIRROR || mirrored > Date.now()) return [];
+    const { packs } = await askAt(MIRROR, "/v1/extra.json");
+    if (!packs.length) return [];
+    const { gone, hidden } = await askAt(SERVER, "/v1/gone.json"), out = new Set([...gone, ...hidden]);
+    return packs.filter((pack) => !out.has(pack.code)).map((pack) => ({ ...pack, copied: true }));
+  } catch {
+    return [];
+  }
+})());
+const found = (packs, words) => packs.filter((pack) => words.every((word) => `${pack.name} ${pack.code} ${pack.about}`.toLowerCase().includes(word)));
+const wordsIn = (path) => /^\/v1\/search\/(.*)\.json$/.exec(path)?.[1], partsOf = (words) => decodeURIComponent(words).toLowerCase().replace(/^#/, "").split(/\s+/);
+// Those of them that belong into this list, at its end.
+async function withExtras(path, said) {
+  const [, kind, what] = /^\/v1\/(game|popular|new)\/(\w+)\.json$/.exec(path) ?? [], words = wordsIn(path);
+  if (words === undefined && (!kind || (kind !== "game" && what !== "1"))) return said;
+  const there = new Set(said.packs.map((pack) => pack.code)), more = (await extras()).filter((pack) => !there.has(pack.code) && (kind !== "game" || pack.games.includes(what)));
+  return more.length ? { packs: [...said.packs, ...(words === undefined ? more : found(more, partsOf(words)))], full: said.packs.length === 20 } : said;
+}
 async function ask(path, body) {
   if (body !== undefined) return askAt(SERVER, path, body);
   if (Date.now() > mirrored) {
     try {
-      return await askAt(SERVER, path);
+      return await withExtras(path, await askAt(SERVER, path));
     } catch (error) {
+      const [, code] = /^\/v1\/packs\/(\w+)\//.exec(path) ?? [];
+      if (code && error.status === 404 && !error.down && (await extras()).some((pack) => pack.code === code)) return askAt(MIRROR, path);
       if (!error.down || !MIRROR) throw error;
       mirrored = Date.now() + 300000;
     }
   }
   $("copy").hidden = false;
-  const words = /^\/v1\/search\/(.*)\.json$/.exec(path);
-  if (words) {
-    const wanted = decodeURIComponent(words[1]).toLowerCase().replace(/^#/, "").split(/\s+/), { packs } = await askAt(MIRROR, "/v1/all.json");
-    return { packs: packs.filter((pack) => wanted.every((word) => `${pack.name} ${pack.code} ${pack.about}`.toLowerCase().includes(word))).slice(0, 50) };
-  }
+  const words = wordsIn(path);
+  if (words !== undefined) return { packs: found((await askAt(MIRROR, "/v1/all.json")).packs, partsOf(words)).slice(0, 50) };
   try {
     return await askAt(MIRROR, path);
   } catch (error) {
     if (error.status === 404 && /^\/v1\/(game|popular|new)\//.test(path)) return { packs: [] };
+    if (error.status === 404) error.message = "This is not in the copy. Perhaps it is on the site itself: try again when that answers.";
     throw error;
   }
 }
@@ -114,12 +135,12 @@ async function list(path, name, page = 1) {
   $("more").hidden = true;
   say("browse-said", "Loading…");
   try {
-    const { packs } = await ask(path(page));
+    const { packs, full = packs.length === 20 } = await ask(path(page));
     if (mine !== asked) return;
     say("browse-said", packs.length || page > 1 ? name : "");
     if (!packs.length && page === 1) name ? nothing("Nothing found", "Try another word, or be the first to make a pack for it.") : nothing("No packs yet", "Be the first to publish one.");
     $("packs").append(...packs.map(card));
-    next = packs.length === 20 && page < 10 ? () => list(path, name, page + 1) : null;
+    next = full && page < 10 ? () => list(path, name, page + 1) : null;
     $("more").hidden = !next;
   } catch (error) {
     if (mine === asked) say("browse-said", error.message);
@@ -146,16 +167,17 @@ $("search").addEventListener("submit", (event) => {
 
 const madeBy = (pack) => (pack.ours ? notice?.own_line ?? "" : notice?.line ?? "Made by a player, not by us. Not checked.");
 function factsOf(pack) {
-  const facts = make("span", "", { className: "facts" }), trophies = span(many(pack.trophies, "trophy", "trophies"));
+  const facts = make("span", "", { className: "facts" }), trophies = span(many(pack.trophies, "achievement", "achievements"));
   trophies.prepend(medal());
   facts.append(trophies);
   if (pack.games.length > 1) facts.append(span(many(pack.games.length, "game", "games")));
-  if (pack.takes) facts.append(span(`taken ${many(pack.takes, "time", "times")}`));
+  if (pack.takes) facts.append(span(many(pack.takes, "download", "downloads")));
   return facts;
 }
 function card(pack) {
   const box = make("button", "", { className: "pack", type: "button" }), top = span("", "top");
   top.append(span(pack.name, "name"), span(`#${pack.code}`, "tag"));
+  if (pack.copied) top.append(span("Only in the copy", "quiet"));
   box.append(top, span(pack.about, "words"), factsOf(pack));
   box.addEventListener("click", () => openPack(pack));
   return box;
@@ -180,7 +202,7 @@ async function openPack(pack) {
   const inside = $("pack-inside"), said = make("p", "", { className: "said" }), how = make("p", "", { className: "how" });
   const trophies = make("div"), wrong = make("details"), row = make("div", "", { className: "row" }), reason = make("select"), report = make("button", "Send", { type: "button", disabled: true });
   said.setAttribute("role", "status");
-  for (const [value, text] of [["", "What is wrong?"], ["name", "Copies another pack's name"], ["offensive", "Offensive"], ["wrong", "Its trophies are wrong"], ["rights", "Not theirs to share"]]) reason.append(make("option", text, { value }));
+  for (const [value, text] of [["", "What is wrong?"], ["name", "Copies another pack's name"], ["offensive", "Offensive"], ["wrong", "Its achievements are wrong"], ["rights", "Not theirs to share"]]) reason.append(make("option", text, { value }));
   reason.setAttribute("aria-label", "Reason for a report");
   reason.addEventListener("change", () => (report.disabled = !reason.value));
   row.append(reason, report), wrong.append(make("summary", "Report this pack"), row);
@@ -202,7 +224,7 @@ async function openPack(pack) {
   });
   try {
     const { credits, games } = await ask(`/v1/packs/${pack.code}/show.json`);
-    if (credits) trophies.append(make("p", `It builds on: ${credits}`, { className: "quiet" }));
+    if (credits) trophies.append(make("p", `Based on: ${credits}`, { className: "quiet" }));
     for (const game of games) {
       const rows = make("ul", "", { className: "trophies" });
       rows.append(...game.trophies.map(trophyRow));
@@ -234,7 +256,7 @@ function trophyForm(one = { id: "", name: "", desc: "", points: 10, rule: RULES[
   const example = make("select");
   example.append(make("option", "An example of a rule…", { value: "" }), ...Object.keys(RULES).map((name) => make("option", name, { value: name })));
   example.addEventListener("change", () => example.value && (fields.rule.field.value = JSON.stringify(RULES[example.value])));
-  const out = make("button", "Remove this trophy", { type: "button" });
+  const out = make("button", "Remove this achievement", { type: "button" });
   out.addEventListener("click", () => box.remove());
   box.append(...Object.values(fields).map((one) => one.box), example, out);
   const { id, name, desc, points, rule, ...more } = one; // (what the form has no field for stays as it is)
@@ -253,7 +275,7 @@ function gameForm(title = "", game = { reader: "json", save_files: [], achieveme
   const box = make("div", "", { className: "card game" }), trophies = make("div");
   const id = input("The game's ID (16 digits)", title, { maxLength: 16 }), reader = input("How its save is read (json, binary_le, xml, …)", game.reader ?? "", { maxLength: 24 });
   const files = input("Files of the save, one a line", (game.save_files ?? []).join("\n"), { rows: 2, spellcheck: false });
-  const add = make("button", "Add a trophy", { type: "button" }), out = make("button", "Remove this game", { type: "button" }), row = make("div", "", { className: "row" });
+  const add = make("button", "Add an achievement", { type: "button" }), out = make("button", "Remove this game", { type: "button" }), row = make("div", "", { className: "row" });
   add.addEventListener("click", () => trophies.append(trophyForm()));
   out.addEventListener("click", () => box.remove());
   trophies.append(...(game.achievements ?? []).map(trophyForm));
@@ -304,7 +326,7 @@ function packText() {
   if (read.why) throw new Error(read.why);
   return { text, trophies: read.trophies };
 }
-does("check", "check-said", (told) => told(`In order: ${packText().trophies} trophies.`));
+does("check", "check-said", (told) => told(`In order: ${packText().trophies} achievements.`));
 does("keep", "check-said", () => save("pack.json", packText().text));
 $("agree").addEventListener("change", () => ($("publish").disabled = !$("agree").checked || !notice));
 
@@ -325,7 +347,7 @@ does("publish", "publish-said", async (told) => {
   $("published").dataset.code = said.code;
   sent = "";
 });
-const codeText = () => `Trophy pack #${$("published").dataset.code}\nEdit code: ${$("edit-code").textContent}\n`;
+const codeText = () => `Achievement pack #${$("published").dataset.code}\nEdit code: ${$("edit-code").textContent}\n`;
 does("copy-code", "publish-said", async (told) => (await navigator.clipboard.writeText(codeText()), told("Copied.")));
 does("save-code", "publish-said", () => save(`edit-code-${$("published").dataset.code}.txt`, codeText()));
 

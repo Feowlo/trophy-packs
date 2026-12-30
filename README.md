@@ -1,7 +1,7 @@
 # Trophy packs: the mirror
 
 A copy of the marketplace at <https://market.feowlo.workers.dev>, for the times when that is down: <https://feowlo.github.io/trophy-packs>.
-Every few hours it is made anew from what the marketplace has; a pack that was removed there is removed here with it, and nothing of older
+Every hour it is made anew from what the marketplace has; a pack that was removed there is removed here with it, and nothing of older
 copies is kept. Publishing, reports and the form for rights holders are only at the marketplace.
 
 Packs are made and published by players, not by us, and are not checked. For rights holders: the form there, or feowlo@proton.me.

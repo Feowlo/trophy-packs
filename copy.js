@@ -88,6 +88,8 @@ export async function copy(server, pages, folder, { get = fetch, mirror = "" } =
   const games = Map.groupBy(there.flatMap((pack) => pack.games.map((title) => ({ title, pack }))), (one) => one.title);
   for (const [title, some] of games) put(list(some.map((one) => one.pack).sort(by("takes")).slice(0, OF_GAME)), "game", `${title}.json`);
   put(list(there.toSorted(by("takes"))), "all.json");
+  // What only this mirror still has, without a word that it was deleted: the page and the app look here for it.
+  put(list(stays), "extra.json");
   put(notice, "notice.json"), put(JSON.stringify({ packs: state }) + "\n", "state.json"), put(JSON.stringify({ gone, hidden }) + "\n", "gone.json"), put(JSON.stringify(now), "kept.json");
 
   // The page. It asks the server first, as the server's own does.
