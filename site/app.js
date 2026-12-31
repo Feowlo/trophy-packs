@@ -63,7 +63,7 @@ async function ask(path, body) {
     return await askAt(MIRROR, path);
   } catch (error) {
     if (error.status === 404 && /^\/v1\/(game|popular|new)\//.test(path)) return { packs: [] };
-    if (error.status === 404) error.message = "This is not in the copy. Perhaps it is on the site itself: try again when that answers.";
+    if (error.status === 404) error.message = "The mirror doesn't have this. Try again when the site is back.";
     throw error;
   }
 }
@@ -138,7 +138,7 @@ async function list(path, name, page = 1) {
     const { packs, full = packs.length === 20 } = await ask(path(page));
     if (mine !== asked) return;
     say("browse-said", packs.length || page > 1 ? name : "");
-    if (!packs.length && page === 1) name ? nothing("Nothing found", "Try another word, or be the first to make a pack for it.") : nothing("No packs yet", "Be the first to publish one.");
+    if (!packs.length && page === 1) name ? nothing("Nothing found", "Try another word, or publish the first pack for it.") : nothing("No packs yet", "Be the first to publish one.");
     $("packs").append(...packs.map(card));
     next = full && page < 10 ? () => list(path, name, page + 1) : null;
     $("more").hidden = !next;
@@ -177,7 +177,7 @@ function factsOf(pack) {
 function card(pack) {
   const box = make("button", "", { className: "pack", type: "button" }), top = span("", "top");
   top.append(span(pack.name, "name"), span(`#${pack.code}`, "tag"));
-  if (pack.copied) top.append(span("Only in the copy", "quiet"));
+  if (pack.copied) top.append(span("Only on the mirror", "quiet"));
   box.append(top, span(pack.about, "words"), factsOf(pack));
   box.addEventListener("click", () => openPack(pack));
   return box;
@@ -192,7 +192,7 @@ function trophyRow(one) {
   words.append(make("p", one.name), what);
   if (one.hidden) {
     const look = make("button", "Show", { type: "button" });
-    what.textContent = "Hidden: it may give something away.";
+    what.textContent = "Hidden because it may be a spoiler.";
     look.addEventListener("click", () => (what.textContent = one.desc, look.remove()));
     row.append(medal(one.tier ?? "none"), words, look);
   } else row.append(medal(one.tier ?? "none"), words, span(one.points ? `${one.points} points` : "", "tag"));
@@ -217,7 +217,7 @@ async function openPack(pack) {
     try {
       const body = JSON.stringify({ code: pack.code, reason: reason.value });
       await ask("/v1/report", `${await doWork("report", body)}\n${body}`);
-      wrong.replaceWith(make("p", "Thank you. It is hidden when several people report it.", { className: "quiet" }));
+      wrong.replaceWith(make("p", "Thank you. The pack is hidden once several people have reported it.", { className: "quiet" }));
     } catch (error) {
       said.textContent = error.message, report.disabled = false;
     }
@@ -340,7 +340,7 @@ does("publish", "publish-said", async (told) => {
   const number = await doWork(what, text, (tries) => told(`Preparing… ${tries}`));
   told("Sending…");
   const said = await ask(changing ? `/v1/packs/${changing.code}/change` : "/v1/publish", `${key} ${notice.publish_version} ${number}\n${text}`);
-  told(`Published as #${said.code}, version ${said.version}. It is in the lists in about ten minutes.` + (said.likes ? `\nMost of its rules are also in #${said.likes}: the lists say so.` : ""));
+  told(`Published as #${said.code}, version ${said.version}. It shows up in the lists in about ten minutes.` + (said.likes ? `\nMost of its rules are also in #${said.likes}: the lists say so.` : ""));
   if (changing) return void (version = said.version + 1);
   $("published").hidden = false;
   say("published-name", `${$("name").value} #${said.code}`), say("edit-code", secret);
@@ -378,7 +378,7 @@ does("delete", "edit-said", async (told) => {
   const code = codeOf("edit-pack"), typed = secretOf();
   if (!(await sure(`Delete #${code}?`))) return;
   await ask(`/v1/packs/${encodeURIComponent(code)}/delete`, await editKey(typed));
-  told("Deleted. The lists have it for up to an hour.");
+  told("Deleted. It can stay in the lists for up to an hour.");
 });
 
 // ---- rights holders ----

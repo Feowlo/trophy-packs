@@ -24,7 +24,7 @@
 <main class="wide">
 <noscript><p class="card">This page needs JavaScript. The <a href="legal.html">notice and the page for rights holders</a> can be read without it.</p></noscript>
 
-<p class="card" id="copy" hidden>The marketplace is closed at the moment. You see a copy of the packs; publishing and reports work again later.</p>
+<p class="card" id="copy" hidden>The marketplace is down at the moment, so this is the mirror. You can publish and report packs again once it's back.</p>
 
 <section id="browse">
   <form id="search" role="search">
@@ -50,7 +50,7 @@
 
 <section id="make" hidden>
   <h2 id="make-title">Publish a pack</h2>
-  <p class="quiet">No account, no name. A pack only holds achievements and the rules that read them from a save.</p>
+  <p class="quiet">You don't need an account or a name. A pack contains achievements and the rules that read them from a save.</p>
 
   <div class="card step">
     <h3><span>1</span>Your pack</h3>
@@ -62,9 +62,9 @@
     <details id="form">
       <summary>Fill in the form instead</summary>
       <label>Name <input type="text" id="name" maxlength="60" autocomplete="off"></label>
-      <label>What it is, in a few words <textarea class="words" id="about" maxlength="600"></textarea></label>
+      <label>Description <textarea class="words" id="about" maxlength="600"></textarea></label>
       <label>Licence <select id="licence"><option>CC0-1.0</option><option>GPL-3.0-or-later</option></select></label>
-      <p class="quiet">CC0: anybody may do anything with it. If you took rules from a GPL project, choose GPL.</p>
+      <p class="quiet">With CC0, anyone can do anything with it. If you used rules from a GPL project, choose GPL.</p>
       <label>Projects it builds on, if any (not your own name) <input type="text" id="credits" maxlength="300" autocomplete="off"></label>
       <div id="games"></div>
       <button type="button" id="add-game">Add a game</button>
@@ -79,13 +79,13 @@
 
   <div class="card step">
     <h3><span>3</span>Publish</h3>
-    <p class="quiet">What you write in a pack can give you away: leave out names, nicknames and places.</p>
+    <p class="quiet">Everyone can read what you write in a pack, so leave out names, nicknames and places.</p>
     <label class="tick"><input type="checkbox" id="agree"> <span id="statement"></span></label>
     <button type="button" class="main" id="publish" disabled>Publish</button>
     <p class="said" id="publish-said" role="status"></p>
     <div id="published" hidden>
       <h3 id="published-name"></h3>
-      <p>This is its edit code. Only with it can the pack be changed or deleted. <b>It is shown once, and nobody can give it to you again.</b></p>
+      <p>This is your edit code. You need it to change or delete the pack. <b>It's only shown once, and we can't recover it, so save it now.</b></p>
       <p class="code" id="edit-code"></p>
       <div class="row"><button type="button" class="main" id="save-code">Save as a file</button><button type="button" id="copy-code">Copy</button></div>
     </div>
@@ -94,7 +94,7 @@
 
 <section id="edit" hidden>
   <h2>Edit a pack</h2>
-  <p class="quiet">Change or delete a pack that you published. You need the edit code you got then.</p>
+  <p class="quiet">Change or delete a pack you published. You need the edit code you got when you published it.</p>
   <div class="card">
     <label>The pack's code <input type="text" id="edit-pack" maxlength="5" autocomplete="off" placeholder="K7Q2"></label>
     <label>Its edit code <input type="text" id="edit-secret" maxlength="40" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX"></label>
@@ -105,7 +105,7 @@
 
 <section id="rights" hidden>
   <h2>For rights holders</h2>
-  <p class="quiet">Does a pack have something of yours that its publisher may not share? Say so here, without an account. The pack is hidden until we have looked at it. <a href="legal.html">What a pack is, and what happens then</a></p>
+  <p class="quiet">If a pack contains something you hold the rights to, tell us here. You don't need an account. The pack is hidden until we have looked at it. <a href="legal.html">What a pack is, and what happens then</a></p>
   <div class="card">
     <label>The pack's code <input type="text" id="claim-pack" maxlength="5" autocomplete="off" placeholder="K7Q2"></label>
     <label>Reason <select id="claim-reason"><option value="copyright">Copyright</option><option value="trademark">Trademark</option><option value="personal">It is about me</option><option value="other">Another right</option></select></label>
